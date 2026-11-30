@@ -1,5 +1,4 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Image } from 'expo-image';
 import { StyleSheet, Text, View } from 'react-native';
 
 // Barra superior: buscador + avatar, y debajo el logo con el icono de filtros.

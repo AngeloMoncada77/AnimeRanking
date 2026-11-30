@@ -2,8 +2,10 @@ import { Ionicons } from '@expo/vector-icons';
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
+  ActivityIndicator,
+  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -15,15 +17,43 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppInput } from '@/components/ui/app-input';
+import { useAuth } from '@/context/AuthContext';
 
 export default function LoginScreen() {
   // Estado del formulario: lo que escribe el usuario
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  // Bandera para mostrar la carga y bloquear el botón
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Al pulsar "Iniciar Sesión" mandamos a la app (pantalla principal)
-  const handleLogin = () => {
-    router.replace('/home');
+  // Acceso a la función login del contexto global
+  const { login, user } = useAuth();
+
+  // Si ya hay una sesión guardada, entramos directo al home.
+  useEffect(() => {
+    if (user) router.replace('/home');
+  }, [user]);
+
+  // Al pulsar "Iniciar Sesión" validamos contra la API
+  const handleLogin = async () => {
+    // 1. Campos vacíos
+    if (!email.trim() || !password.trim()) {
+      Alert.alert('Atención', 'Complete todos los campos.');
+      return;
+    }
+
+    setIsSubmitting(true);
+    // 2. La API decide si las credenciales son correctas
+    const success = await login(email, password);
+    setIsSubmitting(false);
+
+    if (success) {
+      // 3. Credenciales correctas -> al inicio
+      router.replace('/home');
+    } else {
+      // 4. Credenciales incorrectas
+      Alert.alert('Error', 'Credenciales inválidas. Revise correo y contraseña.');
+    }
   };
 
   return (
@@ -63,18 +93,20 @@ export default function LoginScreen() {
                 isPassword
               />
 
-              <Pressable style={styles.forgot}>
-                <Text style={styles.forgotText}>No recuerdo mi contraseña</Text>
-              </Pressable>
-
-              {/* Botón principal con degradado */}
-              <Pressable style={styles.buttonWrapper} onPress={handleLogin}>
+              <Pressable
+                style={[styles.buttonWrapper, isSubmitting && styles.buttonDisabled]}
+                onPress={handleLogin}
+                disabled={isSubmitting}>
                 <LinearGradient
                   colors={['#22D3EE', '#0EA5E9']}
                   start={{ x: 0, y: 0 }}
                   end={{ x: 1, y: 0 }}
                   style={styles.button}>
-                  <Text style={styles.buttonText}>Iniciar Sesión</Text>
+                  {isSubmitting ? (
+                    <ActivityIndicator color="#0A1628" />
+                  ) : (
+                    <Text style={styles.buttonText}>Iniciar Sesión</Text>
+                  )}
                 </LinearGradient>
               </Pressable>
 
@@ -85,20 +117,18 @@ export default function LoginScreen() {
                 <View style={styles.dividerLine} />
               </View>
 
-              {/* Botón outline para crear cuenta */}
-              <Pressable
-                style={styles.outlineButton}
-                onPress={() => router.push('/registro')}>
+              {/* Botón outline para crear cuenta -> pantalla de registro */}
+              <Pressable style={styles.outlineButton} onPress={() => router.push('/registro')}>
                 <Text style={styles.outlineText}>Crear una cuenta</Text>
               </Pressable>
-            </BlurView>
 
-            {/* --- Botones sociales --- */}
-            <View style={styles.socialRow}>
-              <Pressable style={styles.socialButton}>
-                <Ionicons name="logo-google" size={22} color="#EA4335" />
-              </Pressable>
-            </View>
+              {/* --- Botones sociales --- */}
+              <View style={styles.socialRow}>
+                <Pressable style={styles.socialButton}>
+                  <Ionicons name="logo-google" size={22} color="#EA4335" />
+                </Pressable>
+              </View>
+            </BlurView>
           </ScrollView>
         </KeyboardAvoidingView>
       </SafeAreaView>
@@ -130,9 +160,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.12)',
   },
-  forgot: { alignSelf: 'flex-end' },
-  forgotText: { color: '#22D3EE', fontSize: 13, fontWeight: '600' },
   buttonWrapper: { borderRadius: 999, overflow: 'hidden', marginTop: 4 },
+  buttonDisabled: { opacity: 0.6 },
   button: { paddingVertical: 15, alignItems: 'center' },
   buttonText: { color: '#0A1628', fontSize: 16, fontWeight: '800' },
   dividerRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },

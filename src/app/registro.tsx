@@ -4,6 +4,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import {
+  ActivityIndicator,
+  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -15,21 +17,52 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AppInput } from '@/components/ui/app-input';
+import { useAuth } from '@/context/AuthContext';
 
+// Pantalla de Registro: crea una cuenta nueva en la base de datos
+// (a través de la API: POST /usuarios/registro).
 export default function RegistroScreen() {
-  const [usuario, setUsuario] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [confirm, setConfirm] = useState('');
+  const [nombre, setNombre] = useState('');
+  const [correo, setCorreo] = useState('');
+  const [contrasena, setContrasena] = useState('');
+  const [confirmar, setConfirmar] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Al pulsar "Crear cuenta" mandamos al home
-  const handleCrearCuenta = () => {
-    router.replace('/home');
+  const { register, login } = useAuth();
+
+  const handleRegistro = async () => {
+    // 1. Campos vacíos
+    if (!nombre.trim() || !correo.trim() || !contrasena.trim() || !confirmar.trim()) {
+      Alert.alert('Atención', 'Complete todos los campos.');
+      return;
+    }
+
+    // 2. Las contraseñas deben coincidir
+    if (contrasena !== confirmar) {
+      Alert.alert('Atención', 'Las contraseñas no coinciden.');
+      return;
+    }
+
+    setIsSubmitting(true);
+
+    // 3. Creamos la cuenta en la base de datos
+    const creada = await register(nombre, correo, contrasena);
+    setIsSubmitting(false);
+    if (!creada) return; // register ya mostró el aviso del problema
+
+    // 4. Entra directo con la cuenta nueva (auto login)
+    const logged = await login(correo, contrasena);
+    if (logged) {
+      router.replace('/home');
+    } else {
+      // La cuenta sí existe, pero falló el login (ej: API lenta).
+      Alert.alert('Listo ✅', 'Tu cuenta fue creada. Ahora inicia sesión.');
+      router.replace('/');
+    }
   };
 
   return (
-    // Fondo degradado de toda la pantalla (igual que el login)
-    <LinearGradient colors={['#0A1628', '#123A4A']} style={styles.container}>
+    <LinearGradient colors={['#000000', '#024763fb']} style={styles.container}>
       <SafeAreaView style={styles.safeArea}>
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -43,57 +76,64 @@ export default function RegistroScreen() {
                 Anime<Text style={styles.logoAccent}>Ranking</Text>
               </Text>
               <Text style={styles.welcome}>Crea tu cuenta</Text>
-              <Text style={styles.welcomeSub}>Join the otaku community!</Text>
+              <Text style={styles.welcomeSub}>
+                Únete y guarda tus animes favoritos
+              </Text>
             </View>
 
             {/* --- Tarjeta glass con el formulario --- */}
             <BlurView intensity={40} tint="dark" style={styles.card}>
               <AppInput
-                placeholder="Nombre de usuario"
+                placeholder="Nombre"
                 icon="person-outline"
-                value={usuario}
-                onChangeText={setUsuario}
+                value={nombre}
+                onChangeText={setNombre}
               />
               <AppInput
                 placeholder="Correo electrónico"
                 icon="mail-outline"
-                value={email}
-                onChangeText={setEmail}
+                value={correo}
+                onChangeText={setCorreo}
                 keyboardType="email-address"
               />
               <AppInput
                 placeholder="Contraseña"
                 icon="lock-closed-outline"
-                value={password}
-                onChangeText={setPassword}
+                value={contrasena}
+                onChangeText={setContrasena}
                 isPassword
               />
               <AppInput
                 placeholder="Confirmar contraseña"
                 icon="lock-closed-outline"
-                value={confirm}
-                onChangeText={setConfirm}
+                value={confirmar}
+                onChangeText={setConfirmar}
                 isPassword
               />
 
-              {/* Botón principal con degradado */}
-              <Pressable style={styles.buttonWrapper} onPress={handleCrearCuenta}>
+              <Pressable
+                style={[styles.buttonWrapper, isSubmitting && styles.buttonDisabled]}
+                onPress={handleRegistro}
+                disabled={isSubmitting}>
                 <LinearGradient
                   colors={['#22D3EE', '#0EA5E9']}
                   start={{ x: 0, y: 0 }}
                   end={{ x: 1, y: 0 }}
                   style={styles.button}>
-                  <Text style={styles.buttonText}>Crear cuenta</Text>
+                  {isSubmitting ? (
+                    <ActivityIndicator color="#0A1628" />
+                  ) : (
+                    <Text style={styles.buttonText}>Registrarme</Text>
+                  )}
                 </LinearGradient>
               </Pressable>
-            </BlurView>
 
-            {/* --- Volver al login --- */}
-            <Pressable style={styles.backRow} onPress={() => router.back()}>
-              <Text style={styles.backText}>
-                ¿Ya tienes cuenta? <Text style={styles.backLink}>Inicia sesión</Text>
-              </Text>
-            </Pressable>
+              {/* Volver al login */}
+              <Pressable style={styles.backBtn} onPress={() => router.replace('/')}>
+                <Ionicons name="arrow-back" size={16} color="#9CA3AF" />
+                <Text style={styles.backText}>¿Ya tienes cuenta? Inicia sesión</Text>
+              </Pressable>
+            </BlurView>
           </ScrollView>
         </KeyboardAvoidingView>
       </SafeAreaView>
@@ -126,9 +166,15 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.12)',
   },
   buttonWrapper: { borderRadius: 999, overflow: 'hidden', marginTop: 4 },
+  buttonDisabled: { opacity: 0.6 },
   button: { paddingVertical: 15, alignItems: 'center' },
   buttonText: { color: '#0A1628', fontSize: 16, fontWeight: '800' },
-  backRow: { alignItems: 'center' },
-  backText: { color: '#9CA3AF', fontSize: 14 },
-  backLink: { color: '#22D3EE', fontWeight: '700' },
+  backBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingTop: 4,
+  },
+  backText: { color: '#9CA3AF', fontSize: 13, fontWeight: '600' },
 });
