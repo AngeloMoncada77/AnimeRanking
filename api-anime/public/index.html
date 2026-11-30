@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>API Pagina_anime</title>
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        background: #0a1628;
+        color: #e5e7eb;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 100vh;
+        margin: 0;
+      }
+      main {
+        max-width: 560px;
+        padding: 32px;
+      }
+      h1 {
+        color: #22d3ee;
+      }
+      li {
+        margin: 8px 0;
+        font-family: monospace;
+      }
+      a {
+        color: #22d3ee;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>🎬 API Pagina_anime</h1>
+      <p>Backend NestJS + PostgreSQL (Supabase) desplegado en Vercel.</p>
+      <p>Prueba estos endpoints (agrega <code>/api</code>):</p>
+      <ul>
+        <li>GET <a href="/api/animes">/api/animes</a></li>
+        <li>GET <a href="/api/animes?q=attack">/api/animes?q=attack</a></li>
+        <li>GET <a href="/api/puntuaciones">/api/puntuaciones</a></li>
+        <li>GET <a href="/api/favoritos/usuario/1">/api/favoritos/usuario/1</a></li>
+        <li>POST /api/usuarios/login</li>
+        <li>POST /api/usuarios/registro</li>
+      </ul>
+    </main>
+  </body>
+</html>
