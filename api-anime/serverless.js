@@ -13,6 +13,12 @@
 
 import { NestFactory } from '@nestjs/core';
 
+// Import explícito de pg: TypeORM lo carga con require() dinámico y Vercel
+// no lo rastrea solo. Con este import estático, Vercel incluye pg (y sus
+// dependencias) en el paquete de la función serverless.
+import pg from 'pg';
+void pg;
+
 import { AppModule } from './dist/src/app.module.js';
 
 // Promesa cacheada: si dos peticiones llegan a la vez en frío, solo se crea
