@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { TabBar, type TabName } from '@/components/tab-bar';
@@ -20,6 +20,37 @@ import { useTopAnime } from '@/hooks/use-top-anime';
 export default function HomeScreen() {
   const { animes, loading, usingFallback } = useTopAnime(12);
   const [tab, setTab] = useState<TabName>('inicio');
+  const [genreFilter, setGenreFilter] = useState<string | null>(null);
+
+  // Géneros únicos de los animes cargados (para el menú "Por Géneros").
+  const generos = useMemo(() => {
+    const set = new Set<string>();
+    for (const anime of animes) {
+      for (const genero of anime.genres.split(',')) {
+        const limpio = genero.trim();
+        if (limpio) set.add(limpio);
+      }
+    }
+    return Array.from(set).sort();
+  }, [animes]);
+
+  // Lista de "Nuevos Rankings" con el filtro de género aplicado (si hay).
+  const lista = useMemo(
+    () =>
+      genreFilter
+        ? animes.filter((a) => a.genres.toLowerCase().includes(genreFilter.toLowerCase()))
+        : animes,
+    [animes, genreFilter],
+  );
+
+  // Abre el menú de géneros (diálogo nativo del sistema).
+  const abrirGeneros = () => {
+    Alert.alert('Filtrar por género', 'Elige un género para la lista de Nuevos Rankings', [
+      { text: 'Todos', onPress: () => setGenreFilter(null) },
+      ...generos.map((g) => ({ text: g, onPress: () => setGenreFilter(g) })),
+      { text: 'Cancelar', style: 'cancel' },
+    ]);
+  };
 
   // Sesión: si no hay usuario logueado, no se puede ver el home.
   const { user, isLoading, logout } = useAuth();
@@ -40,7 +71,11 @@ export default function HomeScreen() {
   // Cabecera de la lista: buscador + logo + sección Top de la Semana.
   const Header = (
     <View style={styles.header}>
-      <TopBar />
+      <TopBar
+        onSearchPress={() => setTab('buscar')}
+        onProfilePress={() => setTab('perfil')}
+        onOptionsPress={() => setTab('rankings')}
+      />
 
       <Text style={styles.sectionTitle}>Top de la Semana</Text>
 
@@ -66,9 +101,19 @@ export default function HomeScreen() {
       {/* Título de la sección de la lista */}
       <View style={styles.listHeader}>
         <Text style={styles.listTitle}>Nuevos Rankings</Text>
-        <Pressable style={styles.genreLink}>
-          <Text style={styles.genreLinkText}>Por Géneros</Text>
-          <Ionicons name="chevron-forward" size={16} color="#9CA3AF" />
+        <Pressable
+          style={({ pressed }) => [styles.genreLink, pressed && styles.pressed]}
+          onPress={abrirGeneros}
+          accessibilityRole="button"
+          accessibilityLabel="Filtrar por género">
+          <Text style={[styles.genreLinkText, genreFilter && styles.genreLinkActive]}>
+            {genreFilter ?? 'Por Géneros'}
+          </Text>
+          <Ionicons
+            name={genreFilter ? 'close-circle' : 'chevron-forward'}
+            size={16}
+            color={genreFilter ? '#22D3EE' : '#9CA3AF'}
+          />
         </Pressable>
       </View>
     </View>
@@ -79,12 +124,16 @@ export default function HomeScreen() {
       <SafeAreaView style={styles.safe} edges={['top']}>
         {tab === 'inicio' ? (
           <FlatList
-            data={animes}
+            data={lista}
             keyExtractor={(item) => String(item.id)}
             ListHeaderComponent={Header}
             ListEmptyComponent={
               loading ? undefined : (
-                <Text style={styles.empty}>No se pudieron cargar los animes.</Text>
+                <Text style={styles.empty}>
+                  {genreFilter
+                    ? `No hay animes del género "${genreFilter}".`
+                    : 'No se pudieron cargar los animes.'}
+                </Text>
               )
             }
             renderItem={({ item }) => (
@@ -197,6 +246,12 @@ const styles = StyleSheet.create({
     color: '#9CA3AF',
     fontSize: 14,
     fontWeight: '600',
+  },
+  genreLinkActive: {
+    color: '#22D3EE',
+  },
+  pressed: {
+    opacity: 0.6,
   },
   listContent: {
     paddingHorizontal: 16,

@@ -1,19 +1,34 @@
 import { Ionicons } from '@expo/vector-icons';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 // Barra superior: buscador + avatar, y debajo el logo con el icono de filtros.
-export function TopBar() {
+// Cada elemento es presionable y notifica a la pantalla para cambiar de pestaña.
+type TopBarProps = {
+  onSearchPress?: () => void; // → pestaña Buscar
+  onProfilePress?: () => void; // → pestaña Perfil
+  onOptionsPress?: () => void; // → pestaña Rankings
+};
+
+export function TopBar({ onSearchPress, onProfilePress, onOptionsPress }: TopBarProps) {
   return (
     <View style={styles.wrap}>
       {/* Fila del buscador */}
       <View style={styles.searchRow}>
-        <View style={styles.searchBox}>
+        <Pressable
+          style={({ pressed }) => [styles.searchBox, pressed && styles.pressed]}
+          onPress={onSearchPress}
+          accessibilityRole="search"
+          accessibilityLabel="Buscar anime">
           <Ionicons name="search" size={18} color="#9CA3AF" />
           <Text style={styles.searchPlaceholder}>Buscar anime...</Text>
-        </View>
-        <View style={styles.avatar}>
+        </Pressable>
+        <Pressable
+          style={({ pressed }) => [styles.avatar, pressed && styles.pressed]}
+          onPress={onProfilePress}
+          accessibilityRole="button"
+          accessibilityLabel="Abrir mi perfil">
           <Ionicons name="person" size={20} color="#22D3EE" />
-        </View>
+        </Pressable>
       </View>
 
       {/* Fila del logo */}
@@ -27,7 +42,14 @@ export function TopBar() {
           Anime<Text style={styles.brandAccent}>Ranking</Text>
         </Text>
         <View style={styles.spacer} />
-        <Ionicons name="options-outline" size={22} color="#22D3EE" />
+        <Pressable
+          onPress={onOptionsPress}
+          hitSlop={10}
+          style={({ pressed }) => pressed && styles.pressed}
+          accessibilityRole="button"
+          accessibilityLabel="Ver rankings">
+          <Ionicons name="options-outline" size={22} color="#22D3EE" />
+        </Pressable>
       </View>
     </View>
   );
@@ -101,5 +123,8 @@ const styles = StyleSheet.create({
   },
   spacer: {
     flex: 1,
+  },
+  pressed: {
+    opacity: 0.6,
   },
 });
