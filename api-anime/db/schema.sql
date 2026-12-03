@@ -38,3 +38,12 @@ CREATE TABLE IF NOT EXISTS puntuaciones (
 CREATE INDEX IF NOT EXISTS idx_favoritos_usuario ON favoritos (id_usuario);
 CREATE INDEX IF NOT EXISTS idx_puntuaciones_usuario ON puntuaciones (id_usuario);
 CREATE INDEX IF NOT EXISTS idx_animes_ranking ON animes (posicion_ranking);
+
+-- Seguridad: Row Level Security sin políticas = el rol público (anon, el de la
+-- Data API REST de Supabase) no puede leer ni escribir estas tablas. La API
+-- NestJS no se afecta porque se conecta como postgres (dueño de las tablas),
+-- que omite RLS a menos que se use FORCE ROW LEVEL SECURITY.
+ALTER TABLE public.usuarios     ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.favoritos    ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.animes       ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.puntuaciones ENABLE ROW LEVEL SECURITY;
